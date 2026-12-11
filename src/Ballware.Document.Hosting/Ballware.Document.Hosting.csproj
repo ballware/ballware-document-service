@@ -14,6 +14,7 @@
         <PackageReference Include="Ballware.Generic.Service.Client" Version="1.3.0-alpha.4" />
         <PackageReference Include="ballware.meta.service.client" Version="1.4.0-alpha.28" />
         <PackageReference Include="Ballware.Ml.Service.Client" Version="1.2.1" />
+        <PackageReference Include="Ballware.Shared.Authentication" Version="1.3.0" />
         <PackageReference Include="ballware.shared.authorization" Version="1.3.0" />
         <PackageReference Include="ballware.shared.web.session" Version="1.3.0" />
         <PackageReference Include="Ballware.Shared.Web.Oidc" Version="1.3.0" />

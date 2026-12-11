@@ -10,6 +10,7 @@ using Ballware.Document.Metadata;
 using Ballware.Generic.Service.Client;
 using Ballware.Meta.Service.Client;
 using Ballware.Ml.Service.Client;
+using Ballware.Shared.Authentication;
 using Ballware.Shared.Authorization;
 using Ballware.Shared.Web.Oidc;
 using Ballware.Shared.Web.Session.Configuration;
@@ -21,6 +22,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace Ballware.Document.Hosting;
 
@@ -298,7 +300,7 @@ public static class ServiceCollectionExtensions
         return services.AddBallwareDocumentAuthorizationUtils(options.Authorization);
     }
 
-    public static IServiceCollection AddBallwareDocumentApiAuthentication(this IServiceCollection services, BallwareDocumentOptions options)
+    public static IServiceCollection AddBallwareDocumentApiAuthentication(this IServiceCollection services, BallwareDocumentOptions options, IConfiguration configuration)
     {
         var authorizationOptions = options.Authorization;
 
@@ -319,11 +321,32 @@ public static class ServiceCollectionExtensions
                 {
                     ValidIssuer = authorizationOptions.Issuer ?? authorizationOptions.Authority
                 };
+                jwtBearerOptions.Events = new JwtBearerEvents().AttachUserInfoEnrichment();
             });
 
         services.AddAuthorizationBuilder()
             .AddPolicy(DocumentApiPolicyName, policy => RequireScopeAssertion(policy, authorizationOptions.RequiredUserScope))
             .AddPolicy(ServiceApiPolicyName, policy => RequireScopeAssertion(policy, ServiceApiPolicyName));
+
+        services.Configure<UserInfoEnrichmentOptions>(userInfoOptions =>
+        {
+            userInfoOptions.Authority ??= authorizationOptions.Authority;
+            userInfoOptions.Issuer ??= authorizationOptions.Issuer;
+        });
+
+        services.AddBallwareSharedUserInfoEnrichment(configuration);
+
+#if DEBUG
+// SonarQube: Disable S4830 - Accepting any server certificate is intended here for debug purposes
+#pragma warning disable S4830
+        services.AddHttpClient(UserInfoEnricher.HttpClientName)
+            .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
+            {
+                AllowAutoRedirect = false,
+                ServerCertificateCustomValidationCallback = HttpClientHandler.DangerousAcceptAnyServerCertificateValidator
+            });
+#pragma warning restore S4830
+#endif
 
         return services.AddBallwareDocumentAuthorizationUtils(authorizationOptions);
     }

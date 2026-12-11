@@ -67,7 +67,7 @@ public class Startup(IWebHostEnvironment environment, ConfigurationManager confi
             x.ValueLengthLimit = int.MaxValue;
         });
         
-        Services.AddBallwareDocumentApiAuthentication(documentOptions);
+        Services.AddBallwareDocumentApiAuthentication(documentOptions, Configuration);
 
         if (corsOptions != null)
         {
